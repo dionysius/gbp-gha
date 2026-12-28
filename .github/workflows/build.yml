@@ -5,7 +5,7 @@
 #
 # The primary architecture produces a full source + binary build; secondary architectures
 # produce binary-arch only builds. Each build runs inside the target distro container,
-# installs build dependencies, bumps the changelog with a distro suffix, and uploads the
+# installs build dependencies, bumps the changelog with a distro suffix (e.g. ~debian13, ~ubuntu24.04), and uploads the
 # resulting Debian build artefacts under results_<distro>_<arch> for use by release.yml.
 name: git-buildpackage
 
@@ -328,6 +328,13 @@ jobs:
         run: |
           . /etc/os-release
 
+          # Debian testing/sid has no VERSION_ID until shortly before its release
+          if [ -z "${VERSION_ID}" ]; then
+            apt-get install -y distro-info-data
+            VERSION_ID=$(awk -F, -v series="${VERSION_CODENAME}" '$3 == series {print $1}' "/usr/share/distro-info/${ID}.csv")
+          fi
+          : "${VERSION_ID:?no version number found for ${ID} ${VERSION_CODENAME}}"
+
           # Set cross-compilation environment for cross-builds
           if [ "$(dpkg --print-architecture)" != "$ARCH" ]; then
             export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+${DEB_BUILD_OPTIONS} }nocheck"
@@ -343,7 +350,7 @@ jobs:
           pushd source
 
           PARENTVERSION=$(dpkg-parsechangelog --show-field Version)
-          dch -b -D "${VERSION_CODENAME}" -v "${PARENTVERSION}~${VERSION_CODENAME}" "Release for ${VERSION_CODENAME}"
+          dch -b -D "${VERSION_CODENAME}" -v "${PARENTVERSION}~${ID}${VERSION_ID}" "Release for ${VERSION_CODENAME}"
           git add .
           git commit -m "Update changelog for $(dpkg-parsechangelog --show-field Version) release"
 
