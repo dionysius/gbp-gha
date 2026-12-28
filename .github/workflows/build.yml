@@ -71,6 +71,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install dependencies
         run: npm install dockside
@@ -78,6 +80,10 @@ jobs:
       - name: Generate matrix
         uses: actions/github-script@v8
         id: generate-matrix
+        env:
+          NATIVES: ${{ inputs.natives }}
+          ARCHITECTURES: ${{ inputs.architectures }}
+          IMAGES: ${{ inputs.images }}
         with:
           script: |
             const fs = require('fs');
@@ -85,9 +91,9 @@ jobs:
             const registryClient = new Client();
 
             // Parse inputs
-            const natives = JSON.parse('${{ inputs.natives }}');
-            const arches = JSON.parse('${{ inputs.architectures }}');
-            const images = JSON.parse('${{ inputs.images }}');
+            const natives = JSON.parse(process.env.NATIVES);
+            const arches = JSON.parse(process.env.ARCHITECTURES);
+            const images = JSON.parse(process.env.IMAGES);
 
             // Define mapping of architectures to their native GitHub runners
             const NATIVE_RUNNERS = {
@@ -230,6 +236,7 @@ jobs:
         with:
           fetch-depth: 0
           path: source
+          persist-credentials: false
       - name: install
         id: install
         # https://github.com/actions/runner/issues/1533
@@ -317,6 +324,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
           IS_PRIMARY: ${{ matrix.is_primary }}
           SIGN_OPTS: ${{ steps.install.outputs.sign_opts }}
+          BEFORE_BUILD_DEPS_INSTALL: ${{ inputs.before_build_deps_install }}
         run: |
           . /etc/os-release
 
@@ -326,7 +334,7 @@ jobs:
             export DEB_BUILD_PROFILES="${DEB_BUILD_PROFILES:+${DEB_BUILD_PROFILES} }cross nocheck"
           fi
 
-          ${{ inputs.before_build_deps_install }}
+          eval "${BEFORE_BUILD_DEPS_INSTALL}"
 
           # Install build dependencies
           mk-build-deps -i -r source/debian/control --host-arch $ARCH -t "apt-get -y -o Debug::pkgProblemResolver=yes --no-install-recommends"
