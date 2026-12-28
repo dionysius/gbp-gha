@@ -52,6 +52,14 @@ on:
         description: 'JSON array of architectures to build natively (e.g., ["amd64", "arm64"]). Input "architectures" not in this list will be cross-compiled with the first entry in this list.'
         type: string
         default: '["amd64", "arm64"]'
+      swap:
+        description: 'Additional swap to add on the runner before building, as a fallocate size (e.g. "16G"). The build container uses the runner''s swap. Empty adds none.'
+        type: string
+        default: ''
+      incus_config:
+        description: 'Newline-separated KEY=VALUE Incus instance config for the build container (e.g. "limits.memory=14GiB"), see https://linuxcontainers.org/incus/docs/main/reference/instance_options/.'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -256,6 +264,16 @@ jobs:
           fetch-depth: 0
           path: source
           persist-credentials: false
+      - name: add swap
+        if: inputs.swap != ''
+        env:
+          SWAP: ${{ inputs.swap }}
+        run: |
+          sudo fallocate -l "${SWAP}" /mnt/gbp-swapfile
+          sudo chmod 600 /mnt/gbp-swapfile
+          sudo mkswap /mnt/gbp-swapfile
+          sudo swapon /mnt/gbp-swapfile
+          free -h
       - name: setup incus
         uses: dionysius/incus-zabbly-actions/setup@v1
       - name: launch ${{ matrix.image }}
@@ -264,6 +282,7 @@ jobs:
         with:
           image: ${{ matrix.image }}
           wait: ${{ matrix.wait }}
+          config: ${{ inputs.incus_config }}
       - name: signing
         id: signing
         env:

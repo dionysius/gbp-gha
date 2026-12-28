@@ -52,6 +52,8 @@ jobs:
 - **`natives`** (optional): JSON array of architectures to allow to build natively.
   - Default: `["amd64", "arm64"]`
   - First item in this list will be used for cross-builds
+- **`swap`** (optional): Additional swap to add on the runner before building, as a `fallocate` size (e.g. `16G`); the build container uses the runner's swap
+- **`incus_config`** (optional): Newline-separated `KEY=VALUE` [Incus instance config](https://linuxcontainers.org/incus/docs/main/reference/instance_options/) for the build container (e.g. `limits.memory=14GiB`)
 
 > Cross-compilation builds automatically configure base DEB environment (`cross` profile and `nocheck` for skipping tests).
 
