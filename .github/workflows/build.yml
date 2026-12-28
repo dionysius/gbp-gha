@@ -322,8 +322,8 @@ jobs:
 
           # Debian testing/sid has no VERSION_ID until shortly before its release
           if [ -z "${VERSION_ID}" ]; then
-            apt-get install -y distro-info-data
-            VERSION_ID=$(awk -F, -v series="${VERSION_CODENAME}" '$3 == series {print $1}' "/usr/share/distro-info/${ID}.csv")
+            apt-get install -y distro-info
+            VERSION_ID=$("${ID}-distro-info" --series="${VERSION_CODENAME}" --release)
           fi
           : "${VERSION_ID:?no version number found for ${ID} ${VERSION_CODENAME}}"
 
